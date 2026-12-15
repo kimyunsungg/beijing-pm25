@@ -7,12 +7,7 @@
   -> 직접 합치고 시간순으로 나눠 train / test / sample_submission 형식으로 구성 (data_preparation.py 참고)
 - 평가 지표: RMSE (보조: MAE, R²)
 - 검증: train의 마지막 1년(2015.03 ~ 2016.02)을 시간순으로 떼어 검증용으로 사용
-
-[실행 결과]
-- 화면: 각 단계별 검증 점수
-- outputs/ 폴더: 그래프(png), 검증 점수표(validation_scores.csv), 제출 파일(submission.csv)
 """
-
 # 라이브러리 불러오기
 import os        # 폴더 경로를 다루기 위한 모듈
 import warnings  # 불필요한 경고 메시지를 숨기기 위한 모듈
