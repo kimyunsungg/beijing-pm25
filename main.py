@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 베이징 시간별 초미세먼지(PM2.5) 농도 예측
 
@@ -31,7 +30,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score  #
 warnings.filterwarnings("ignore")
 
 # [핵심 1] 경로 설정: 실행 위치와 상관없이 이 파일(main.py)이 있는 폴더를 기준으로 data/, outputs/ 를 찾는다.
-#          그래서 Colab에서 저장소를 clone한 뒤 바로 실행해도 경로를 고칠 필요가 없다.
+# 그래서 Colab에서 저장소를 clone한 뒤 바로 실행해도 경로를 고칠 필요가 없다.
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")     # 입력 데이터 폴더
 OUT_DIR = os.path.join(BASE_DIR, "outputs")   # 결과(그래프, 점수표, 제출 파일) 저장 폴더
@@ -68,8 +67,8 @@ print("\n[결측치 개수]")
 print(pd.DataFrame({"train": train.isna().sum(), "test": test.isna().sum()}))
 
 # [핵심 2] 보이지 않는 결측 확인: 원본에서 PM2.5가 비어 있던 행을 제거했기 때문에
-#          관측소마다 '시간 자체가 빠진' 구간이 있다. 행만 보면 결측이 없어 보이지만 시간 순서에 구멍이 있다.
-#          시계열 피처(지난 24시간 평균 등)를 만들 때 반드시 고려해야 한다.
+# 관측소마다 '시간 자체가 빠진' 구간이 있다. 행만 보면 결측이 없어 보이지만 시간 순서에 구멍이 있다.
+# 시계열 피처(지난 24시간 평균 등)를 만들 때 반드시 고려해야 한다.
 full_hours = len(pd.date_range("2013-03-01", "2016-02-29 23:00", freq="h"))   # train 기간의 전체 시간 수
 missing_hours = full_hours - train.groupby("station")["datetime"].nunique()  # 관측소별 실제로 있는 시간 수를 뺀 값
 print("\n[관측소별 train 기간에 빠진 시간 수]")
@@ -82,7 +81,7 @@ np.log1p(train[TARGET]).hist(bins=100, ax=ax[1]); ax[1].set_title("log1p(PM2.5)"
 save_fig("01_target_distribution.png")
 
 # 이상치 확인: 700 이상은 대부분 설날·정월대보름 새벽(불꽃놀이)에 여러 관측소에서 동시에 나타난다.
-#             센서 오류라면 한 관측소에서만 튀었을 것이므로, 실제로 일어난 고농도로 판단했다.
+# 센서 오류라면 한 관측소에서만 튀었을 것이므로, 실제로 일어난 고농도로 판단했다.
 print("\n[PM2.5 700 이상인 시점]")
 print(train.loc[train[TARGET] >= 700, ["datetime", "station", TARGET]].sort_values("datetime").to_string())
 
@@ -105,14 +104,14 @@ print("지난 24시간 평균 풍속과의 상관:", round(tmp[[TARGET, "WSPM_24
 # 3. 전처리
 
 # [핵심 3] train과 test를 이어 붙인다.
-#   - test 첫 시각(2016-03-01 00시)의 '지난 24시간'은 train 마지막 구간에 있기 때문에 따로 계산하면 값이 비어 버린다.
-#   - 피처는 기상 변수로만 만들고 PM2.5(정답)는 쓰지 않으므로 합쳐도 정답이 새어 나가지 않는다.
-#   - is_train 열로 나중에 다시 train/test를 구분한다.
+#  - test 첫 시각(2016-03-01 00시)의 '지난 24시간'은 train 마지막 구간에 있기 때문에 따로 계산하면 값이 비어 버린다.
+#  - 피처는 기상 변수로만 만들고 PM2.5(정답)는 쓰지 않으므로 합쳐도 정답이 새어 나가지 않는다.
+#  - is_train 열로 나중에 다시 train/test를 구분한다.
 all_df = pd.concat([train.assign(is_train=1), test.assign(is_train=0)], ignore_index=True)
 
 # [핵심 4] 관측소별로 2013-03-01 00시 ~ 2017-02-28 23시의 '모든 시간'을 가진 표를 만든다.
-#          (관측소 12곳 x 전체 시간) 조합을 만든 뒤 원래 데이터를 맞춰 넣으면, 빠진 시간은 빈 행으로 생긴다.
-#          이렇게 해야 rolling(24)가 정확히 '24시간'을 의미한다. (구멍이 있으면 24행 전이 실제로는 며칠 전일 수 있음)
+# (관측소 12곳 x 전체 시간) 조합을 만든 뒤 원래 데이터를 맞춰 넣으면, 빠진 시간은 빈 행으로 생긴다.
+#  이렇게 해야 rolling(24)가 정확히 '24시간'을 의미한다. (구멍이 있으면 24행 전이 실제로는 며칠 전일 수 있음)
 grid = pd.MultiIndex.from_product(
     [all_df["station"].unique(), pd.date_range("2013-03-01", "2017-02-28 23:00", freq="h")],
     names=["station", "datetime"])
@@ -121,9 +120,9 @@ full = full.sort_values(["station", "datetime"]).reset_index(drop=True)  # 관�
 print("\n원래 행 수:", len(all_df), " 빈 시간까지 채운 행 수:", len(full))
 
 # [핵심 5] 결측치는 변수의 성질에 맞게 다르게 채운다. (관측소별로 따로 처리해 다른 관측소 값이 섞이지 않게 함)
-#   - 기온·기압·이슬점·풍속: 한 시간 사이에 급변하지 않으므로 앞뒤 시간 값으로 선형 보간
-#   - 강수량: 비는 갑자기 오고 그치므로 보간하면 없던 비가 생길 수 있다 -> 0으로 채움 (대부분의 시간은 비가 안 옴)
-#   - 풍향(문자): 평균을 낼 수 없으므로 직전 값으로 채움 (맨 앞이라 직전 값이 없으면 다음 값)
+#  - 기온·기압·이슬점·풍속: 한 시간 사이에 급변하지 않으므로 앞뒤 시간 값으로 선형 보간
+#  - 강수량: 비는 갑자기 오고 그치므로 보간하면 없던 비가 생길 수 있다 -> 0으로 채움 (대부분의 시간은 비가 안 옴)
+#  - 풍향(문자): 평균을 낼 수 없으므로 직전 값으로 채움 (맨 앞이라 직전 값이 없으면 다음 값)
 for col in ["TEMP", "PRES", "DEWP", "WSPM"]:
     full[col] = full.groupby("station")[col].transform(lambda s: s.interpolate(limit_direction="both"))
 full["RAIN"] = full["RAIN"].fillna(0)
@@ -135,7 +134,7 @@ full["wd"] = full.groupby("station")["wd"].transform(lambda s: s.ffill().bfill()
 dt = full["datetime"]  # 아래에서 반복해서 쓰므로 짧은 이름으로 저장
 
 # [핵심 6] 시간 피처. 'year'는 넣지 않는다.
-#   트리 모델은 학습 범위 밖의 값을 외삽하지 못해 test(2016~2017년)를 train 마지막 연도처럼 취급하기 때문.
+# 트리 모델은 학습 범위 밖의 값을 외삽하지 못해 test(2016~2017년)를 train 마지막 연도처럼 취급하기 때문.
 full["hour"] = dt.dt.hour            # 시각(0~23): 밤낮 패턴
 full["month"] = dt.dt.month          # 월: 계절 패턴
 full["dayofweek"] = dt.dt.dayofweek  # 요일(0=월요일): 평일/주말 교통량 차이
@@ -158,9 +157,9 @@ print("\n[불꽃놀이 시간대 여부별 PM2.5 평균]")
 print(full.groupby("fireworks")[TARGET].mean())  # 불꽃놀이 시간대 평균이 평소의 약 2.5배
 
 # [핵심 8] 풍향(16방위 문자)을 바람 벡터로 변환한다.
-#   원-핫 인코딩은 N과 NNW가 가까운 방향이라는 정보를 잃는다.
-#   각도 x 풍속으로 동서 성분(u), 남북 성분(v)을 만들면 '북풍이 얼마나 강한가'를 숫자 하나로 표현할 수 있다.
-#   (기상 관례상 풍향은 바람이 불어오는 방향 -> v > 0 이면 북풍, 북풍은 깨끗한 공기를 몰고 와 농도를 낮춤)
+#  원-핫 인코딩은 N과 NNW가 가까운 방향이라는 정보를 잃는다.
+#  각도 x 풍속으로 동서 성분(u), 남북 성분(v)을 만들면 '북풍이 얼마나 강한가'를 숫자 하나로 표현할 수 있다.
+#  (기상 관례상 풍향은 바람이 불어오는 방향 -> v > 0 이면 북풍, 북풍은 깨끗한 공기를 몰고 와 농도를 낮춤)
 directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
               "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 angle = np.deg2rad(full["wd"].map({d: i * 22.5 for i, d in enumerate(directions)}))  # 16방위 -> 각도(22.5도 간격) -> 라디안
@@ -173,11 +172,11 @@ full["RH"] = 100 * np.exp(a * full["DEWP"] / (b + full["DEWP"]) - a * full["TEMP
 full["dew_gap"] = full["TEMP"] - full["DEWP"]  # 기온과 이슬점의 차이: 작을수록 공기가 포화 상태(안개 등)에 가깝다
 
 # [핵심 10] 과거 기상 시계열 피처 (성능 향상에 가장 크게 기여).
-#   관측소별로 '현재와 과거' 값만 사용한다(미래 값을 쓰면 실제 상황에서는 알 수 없는 정보를 쓰는 셈).
-#   - 지난 6/24/72시간 평균: 풍속, 바람 성분, 습도, 이슬점 -> 대기가 정체됐는지, 어느 쪽 바람이 이어졌는지
-#   - 지난 24/72시간 누적 강수량 -> 비가 먼지를 씻어냄
-#   - 지난 24/72시간 중 바람이 약했던(1 m/s 미만) 시간 수 -> 대기 정체 시간
-#   - 24시간 전 대비 기압·이슬점·기온 변화 -> 차고 건조한 북쪽 공기가 들어오면 먼지가 걷힘
+#  관측소별로 '현재와 과거' 값만 사용한다(미래 값을 쓰면 실제 상황에서는 알 수 없는 정보를 쓰는 셈).
+#  - 지난 6/24/72시간 평균: 풍속, 바람 성분, 습도, 이슬점 -> 대기가 정체됐는지, 어느 쪽 바람이 이어졌는지
+#  - 지난 24/72시간 누적 강수량 -> 비가 먼지를 씻어냄
+#  - 지난 24/72시간 중 바람이 약했던(1 m/s 미만) 시간 수 -> 대기 정체 시간
+#  - 24시간 전 대비 기압·이슬점·기온 변화 -> 차고 건조한 북쪽 공기가 들어오면 먼지가 걷힘
 g = full.groupby("station")  # 관측소별로 계산해야 다른 관측소의 값이 섞이지 않는다
 
 
@@ -202,9 +201,9 @@ for col in ["PRES", "DEWP", "TEMP"]:
 full["station"] = full["station"].astype("category")  # LightGBM이 관측소를 숫자가 아닌 범주로 처리하도록 지정
 
 # [핵심 11] 피처 계산이 끝났으면 빈 시간을 채우려고 추가했던 행은 버리고 원래 train/test 행만 남긴다.
-#           (추가했던 행은 id가 비어 있으므로 id가 있는 행만 고르면 된다)
+# (추가했던 행은 id가 비어 있으므로 id가 있는 행만 고르면 된다)
 # 모델 입력에서 제외할 열: 식별용(id, datetime, is_train), 정답(PM2.5), 쓰지 않기로 한 열(year, day),
-#                         다른 형태로 바꾼 열(wd -> wind_u/v, calm -> calm_hours)
+# 다른 형태로 바꾼 열(wd -> wind_u/v, calm -> calm_hours)
 FEATURES = [c for c in full.columns
             if c not in ["id", "datetime", TARGET, "is_train", "year", "day", "wd", "calm"]]
 print("\n피처 개수:", len(FEATURES))
@@ -218,8 +217,8 @@ te = data[data["is_train"] == 0].sort_values("id").reset_index(drop=True)  # 피
 # 5. 모델링
 
 # [핵심 12] 검증 데이터는 시간순으로 나눈다.
-#   무작위로 섞으면 미래 정보가 학습에 섞여 점수가 실제보다 좋게 나온다.
-#   실제 상황(과거로 학습 -> 미래를 예측)과 같게 2015-03-01 이전은 학습, 이후 1년은 검증에 사용한다.
+#  무작위로 섞으면 미래 정보가 학습에 섞여 점수가 실제보다 좋게 나온다.
+#  실제 상황(과거로 학습 -> 미래를 예측)과 같게 2015-03-01 이전은 학습, 이후 1년은 검증에 사용한다.
 valid_mask = tr["datetime"] >= "2015-03-01"
 X_tr, y_tr = tr.loc[~valid_mask, FEATURES], tr.loc[~valid_mask, TARGET]  # 학습용 입력, 정답
 X_va, y_va = tr.loc[valid_mask, FEATURES], tr.loc[valid_mask, TARGET]    # 검증용 입력, 정답
@@ -275,7 +274,7 @@ m2, p2 = fit_lgb(CURRENT);             evaluate("LGBM + wind vector/RH/time/fire
 m3, p3 = fit_lgb(FEATURES);            evaluate("LGBM + past-weather features", p3)          # 3단계: 과거 기상 피처 추가
 
 # [핵심 14] log 변환 비교: 999 같은 극단값의 영향을 줄여 학습을 안정시키는지 확인하고,
-#           원래 타깃 / log 타깃 / 두 예측의 평균 중 검증 점수가 가장 좋은 것을 최종으로 선택한다.
+# 원래 타깃 / log 타깃 / 두 예측의 평균 중 검증 점수가 가장 좋은 것을 최종으로 선택한다.
 m4, p4 = fit_lgb(FEATURES, True);      evaluate("LGBM + past-weather + log target", p4)       # 4단계: log 타깃
 evaluate("LGBM raw + log average", (p3 + p4) / 2)                                             # 3단계와 4단계 평균
 
@@ -301,8 +300,8 @@ save_fig("05_validation_mae_by_month.png")  # 겨울(고농도 시기)에 오차
 # 6. 최종 학습과 제출 파일 생성
 
 # [핵심 15] train 전체(검증 기간 포함)로 다시 학습한다. 가장 최근 1년의 데이터까지 학습에 활용하기 위함이다.
-#           데이터가 늘어난 만큼 검증에서 찾은 최적 반복 횟수를 비례해서 늘린다.
-#           검증 결과 log 타깃 단독 모델이 가장 좋았으므로 그것을 사용한다.
+# 데이터가 늘어난 만큼 검증에서 찾은 최적 반복 횟수를 비례해서 늘린다.
+# 검증 결과 log 타깃 단독 모델이 가장 좋았으므로 그것을 사용한다.
 n_iter = int(m4.best_iteration_ * len(tr) / len(X_tr))
 final_model = lgb.LGBMRegressor(**{**params, "n_estimators": n_iter})
 final_model.fit(tr[FEATURES], np.log1p(tr[TARGET]))
